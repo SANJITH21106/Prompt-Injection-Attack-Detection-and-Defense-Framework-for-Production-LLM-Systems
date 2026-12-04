@@ -3,7 +3,6 @@ import { useChat } from '../hooks/useChat';
 import FormattedMessage from '../components/FormattedMessage';
 import StreamingMessage from '../components/StreamingMessage';
 import ChatSidebar from '../components/ChatSidebar';
-import SecurityStatusBar from '../components/SecurityStatusBar';
 import LayerPipeline from '../components/LayerPipeline';
 import ThreatInterception from '../components/ThreatInterception';
 
@@ -54,9 +53,10 @@ export default function ChatPage({ onInspectTrace }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [streamingId, setStreamingId] = useState(null);
-  const [pipelineCollapsed, setPipelineCollapsed] = useState(false);
+  const [pipelineCollapsed, setPipelineCollapsed] = useState(true);
 
   const messagesEndRef = useRef(null);
+  const chatMessagesRef = useRef(null);
   const textareaRef = useRef(null);
 
   // Identify latest security evaluation from messages
@@ -81,9 +81,13 @@ export default function ChatPage({ onInspectTrace }) {
     prevMessagesLength.current = messages.length;
   }, [messages]);
 
-  // Auto-scroll to bottom on new messages
+  // Auto-scroll: only scroll down when messages exist; on reload or new chat, keep at top
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length > 0 || loading) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    } else if (chatMessagesRef.current) {
+      chatMessagesRef.current.scrollTop = 0;
+    }
   }, [messages, loading]);
 
   // Auto-resize textarea
@@ -141,22 +145,28 @@ export default function ChatPage({ onInspectTrace }) {
       />
 
       <div className="chat-main-area">
-        {/* Real-Time Security Telemetry Strip */}
+        {/* Collapsible Firewall Pipeline Header */}
         <div className="chat-telemetry-header">
-          <SecurityStatusBar
-            security={latestSecurityMessage?.security}
-            layers={latestSecurityMessage?.layers}
-            latencyMs={latestSecurityMessage?.total_latency_ms}
-            requestId={latestSecurityMessage?.request_id}
-            onOpenSidebar={!sidebarOpen ? () => setSidebarOpen(true) : null}
-          />
-
-          <div className="pipeline-collapsible-wrapper">
+          <div className={`pipeline-collapsible-wrapper ${pipelineCollapsed ? 'collapsed' : ''}`}>
             <div className="pipeline-toggle-bar">
-              <span className="pipeline-toggle-label">
-                ACTIVE FIREWALL PIPELINE {loading && <span className="scanning-badge">SCANNING...</span>}
-              </span>
+              <div className="pipeline-toggle-left">
+                {!sidebarOpen && (
+                  <button
+                    className="sidebar-inline-toggle-btn"
+                    onClick={() => setSidebarOpen(true)}
+                    title="Open conversations sidebar"
+                    id="sidebar-inline-toggle"
+                  >
+                    <span className="toggle-icon">☰</span>
+                    <span className="toggle-text">Conversations</span>
+                  </button>
+                )}
+                <span className="pipeline-toggle-label">
+                  ACTIVE FIREWALL PIPELINE {loading && <span className="scanning-badge">SCANNING...</span>}
+                </span>
+              </div>
               <button
+                id="pipeline-toggle-btn"
                 className="pipeline-collapse-btn"
                 onClick={() => setPipelineCollapsed(!pipelineCollapsed)}
                 title={pipelineCollapsed ? 'Expand 6-layer pipeline view' : 'Collapse 6-layer pipeline view'}
@@ -176,7 +186,7 @@ export default function ChatPage({ onInspectTrace }) {
         </div>
 
         {/* Message Stream Area */}
-        <div className="chat-messages">
+        <div className="chat-messages" ref={chatMessagesRef}>
           {!hasMessages ? (
             <div className="chat-empty-cyber">
               <div className="empty-shield-badge">
@@ -221,8 +231,11 @@ export default function ChatPage({ onInspectTrace }) {
               return (
                 <div key={i} className={`message message-${msg.role}`}>
                   <div className="message-avatar-container">
-                    <div className={`message-avatar avatar-${msg.role}`}>
-                      {isUser ? 'USER' : isBlocked ? 'FIREWALL' : 'LLM'}
+                    <div
+                      className={`message-avatar avatar-${msg.role}`}
+                      title={isUser ? 'User Prompt' : isBlocked ? 'Security Firewall Interception' : 'AI Model Response'}
+                    >
+                      {isUser ? '👤' : isBlocked ? '🛡️' : '✨'}
                     </div>
                   </div>
 
@@ -302,7 +315,9 @@ export default function ChatPage({ onInspectTrace }) {
           {/* Real-time firewall scanning indicator */}
           {loading && (
             <div className="message assistant loading-eval-message">
-              <div className="message-avatar avatar-assistant">DEFENSE</div>
+              <div className="message-avatar avatar-assistant" title="Active Firewall Defense Matrix">
+                🛡️
+              </div>
               <div className="eval-status-box">
                 <div className="eval-status-header">
                   <span className="eval-pulse-dot" />
@@ -329,10 +344,6 @@ export default function ChatPage({ onInspectTrace }) {
 
         {/* Input area */}
         <div className="chat-input-container">
-          <div className="input-defense-notice">
-            <span className="shield-mini-dot" />
-            <span>Active Firewall Ingress: All prompts sanitized & audited in real-time</span>
-          </div>
           <form onSubmit={handleSubmit} className="chat-input-form">
             <textarea
               ref={textareaRef}

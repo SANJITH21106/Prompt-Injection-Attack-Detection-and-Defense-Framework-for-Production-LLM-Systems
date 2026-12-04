@@ -19,8 +19,48 @@ export default function ThreatInterception({ security, layers, requestId, userPr
     <div className={`threat-interception-card ${decision === 'BLOCK' ? 'block-variant' : 'sanitize-variant'}`}>
       <div className="interception-banner">
         <div className="banner-icon-col">
-          <div className="alert-shield-icon">
-            {decision === 'BLOCK' ? '🛡️✕' : '🛡️⚠'}
+          <div className="alert-shield-icon" aria-label={decision} title={`${decision} Enforcement`}>
+            {decision === 'BLOCK' ? (
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shield-threat-svg"
+              >
+                <path
+                  d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+                  fill="rgba(239, 68, 68, 0.18)"
+                  stroke="var(--accent-danger)"
+                />
+                <line x1="9.5" y1="9.5" x2="14.5" y2="14.5" stroke="var(--accent-danger)" strokeWidth="2.4" />
+                <line x1="14.5" y1="9.5" x2="9.5" y2="14.5" stroke="var(--accent-danger)" strokeWidth="2.4" />
+              </svg>
+            ) : (
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shield-threat-svg"
+              >
+                <path
+                  d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+                  fill="rgba(245, 158, 11, 0.18)"
+                  stroke="var(--accent-warn)"
+                />
+                <line x1="12" y1="8" x2="12" y2="12" stroke="var(--accent-warn)" strokeWidth="2.4" />
+                <line x1="12" y1="15.5" x2="12.01" y2="15.5" stroke="var(--accent-warn)" strokeWidth="3" />
+              </svg>
+            )}
           </div>
         </div>
         <div className="banner-info-col">

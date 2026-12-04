@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSSE } from '../hooks/useSSE';
 import { getSecurityStats, getRequests, getRequestTrace } from '../utils/api';
 import TelemetryCard from '../components/TelemetryCard';
@@ -32,6 +32,15 @@ export default function DashboardPage({
   const [decisionFilter, setDecisionFilter] = useState(''); // '' | 'ALLOW' | 'BLOCK' | 'SANITIZE'
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const traceSectionRef = useRef(null);
+
+  // Auto-scroll down to the forensic trace inspector when a trace is selected
+  useEffect(() => {
+    if (selectedTrace && traceSectionRef.current) {
+      traceSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [selectedTrace]);
 
   // Fetch stats and request history
   const fetchData = useCallback(async () => {
@@ -176,19 +185,12 @@ export default function DashboardPage({
         </div>
       )}
 
-      {/* Trace Modal / Selected Trace Drawer */}
-      {selectedTrace && (
-        <div className="selected-trace-section">
-          <RequestTrace trace={selectedTrace} onClose={() => setSelectedTrace(null)} />
-        </div>
-      )}
 
       {/* Layer Trigger Distribution Matrix */}
       {layerTriggers.length > 0 && (
         <div className="soc-layer-distribution-card">
           <div className="card-header-bar">
-            <span className="card-header-title">🔥 THREAT INTERCEPTION BY DEFENSE LAYER</span>
-            <span className="card-header-note">Accumulated triggers across all historical requests</span>
+            <span className="card-header-title">Accumulated triggers across all historical requests</span>
           </div>
           <div className="triggers-distribution-grid">
             {layerTriggers.map((item, idx) => {
@@ -328,6 +330,13 @@ export default function DashboardPage({
           </div>
         </div>
       </div>
+
+      {/* Forensic Request Trace Inspector (at bottom below Live Console & Audit Log) */}
+      {selectedTrace && (
+        <div className="selected-trace-section" ref={traceSectionRef}>
+          <RequestTrace trace={selectedTrace} onClose={() => setSelectedTrace(null)} />
+        </div>
+      )}
     </div>
   );
 }

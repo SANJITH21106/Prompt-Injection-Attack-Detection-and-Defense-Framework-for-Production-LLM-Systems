@@ -8,10 +8,6 @@ export default function SecurityStatusBar({ security, layers, latencyMs, request
   const decision = security?.decision || 'STANDBY';
   const riskScore = security?.risk_score != null ? security.risk_score : 0;
   const hardBlock = security?.hard_block || false;
-  
-  // Calculate layer pass count from real layer results
-  const totalLayers = layers?.length || 6;
-  const passedLayers = layers ? layers.filter(l => l.passed).length : 6;
   const triggeredCount = security?.triggered_layers?.length || 0;
 
   let statusClass = 'status-standby';
@@ -61,13 +57,6 @@ export default function SecurityStatusBar({ security, layers, latencyMs, request
       </div>
 
       <div className="status-bar-metrics">
-        <div className="metric-pill" title="Firewall Pipeline Status">
-          <span className="metric-label">PIPELINE</span>
-          <span className={`metric-val ${passedLayers === totalLayers ? 'val-safe' : 'val-danger'}`}>
-            {layers ? `${passedLayers}/${totalLayers} Passed` : '6-Layer Online'}
-          </span>
-        </div>
-
         <div className="metric-pill" title="Aggregate Threat Risk Score">
           <span className="metric-label">RISK</span>
           <div className="risk-meter-inline">

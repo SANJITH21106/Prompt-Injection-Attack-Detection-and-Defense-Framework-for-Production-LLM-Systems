@@ -1,12 +1,40 @@
 import React from 'react';
 
 /**
- * Parses inline markdown tokens: **bold**, *italic*, `inline code`.
+ * Clean up common LaTeX math constructs into readable mathematical Unicode.
+ */
+function formatMath(expr) {
+  if (!expr) return '';
+  return expr
+    .replace(/\\le(q)?\b/g, '≤')
+    .replace(/\\ge(q)?\b/g, '≥')
+    .replace(/\\ne(q)?\b/g, '≠')
+    .replace(/\\approx\b/g, '≈')
+    .replace(/\\times\b/g, '×')
+    .replace(/\\cdot\b/g, '·')
+    .replace(/\\div\b/g, '÷')
+    .replace(/\\pm\b/g, '±')
+    .replace(/\\sqrt\{([^}]+)\}/g, '√$1')
+    .replace(/\\sqrt\s*([a-zA-Z0-9])/g, '√$1')
+    .replace(/\\in\b/g, '∈')
+    .replace(/\\infty\b/g, '∞')
+    .replace(/\\alpha\b/g, 'α')
+    .replace(/\\beta\b/g, 'β')
+    .replace(/\\theta\b/g, 'θ')
+    .replace(/\\pi\b/g, 'π')
+    .replace(/\^2\b/g, '²')
+    .replace(/\^3\b/g, '³')
+    .trim();
+}
+
+/**
+ * Parses inline markdown tokens: **bold**, *italic*, `inline code`, and LaTeX math ($...$, \(...\)).
+ * Recursively parses formatting inside bold and italic containers.
  */
 function renderInline(text) {
   if (!text) return null;
   const parts = [];
-  const regex = /(\*\*.*?\*\*|\*[^*]+?\*|`[^`]+?`)/g;
+  const regex = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$([^\$\n]+?)\$|\*\*.*?\*\*|\*[^*]+?\*|`[^`]+?`)/g;
   let lastIdx = 0;
   let match;
   let key = 0;
@@ -16,12 +44,28 @@ function renderInline(text) {
       parts.push(text.substring(lastIdx, match.index));
     }
     const token = match[0];
-    if (token.startsWith('**') && token.endsWith('**')) {
-      parts.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
+    if (token.startsWith('$$') && token.endsWith('$$')) {
+      const mathContent = formatMath(token.slice(2, -2));
+      parts.push(<span key={key++} className="display-math">{mathContent}</span>);
+    } else if (token.startsWith('\\[') && token.endsWith('\\]')) {
+      const mathContent = formatMath(token.slice(2, -2));
+      parts.push(<span key={key++} className="display-math">{mathContent}</span>);
+    } else if (token.startsWith('\\(') && token.endsWith('\\)')) {
+      const mathContent = formatMath(token.slice(2, -2));
+      parts.push(<span key={key++} className="inline-math">{mathContent}</span>);
+    } else if (token.startsWith('$') && token.endsWith('$')) {
+      const mathInner = token.slice(1, -1).trim();
+      if (/^\d+(\.\d+)?$/.test(mathInner)) {
+        parts.push(token); // currency
+      } else {
+        parts.push(<span key={key++} className="inline-math">{formatMath(mathInner)}</span>);
+      }
+    } else if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(<strong key={key++}>{renderInline(token.slice(2, -2))}</strong>);
     } else if (token.startsWith('`') && token.endsWith('`')) {
       parts.push(<code key={key++} className="inline-code">{token.slice(1, -1)}</code>);
     } else if (token.startsWith('*') && token.endsWith('*')) {
-      parts.push(<em key={key++}>{token.slice(1, -1)}</em>);
+      parts.push(<em key={key++}>{renderInline(token.slice(1, -1))}</em>);
     } else {
       parts.push(token);
     }
@@ -64,10 +108,25 @@ export default function FormattedMessage({ content }) {
 
   const flushCode = () => {
     if (codeBuffer.length > 0) {
+      const codeText = codeBuffer.join('\n');
+      const lang = codeLanguage || 'code';
       elements.push(
-        <pre key={`code-${elements.length}`} className="chat-code-block">
-          <code>{codeBuffer.join('\n')}</code>
-        </pre>
+        <div key={`code-${elements.length}`} className="chat-code-block">
+          <div className="chat-code-header">
+            <span className="chat-code-lang">{lang}</span>
+            <button
+              type="button"
+              className="chat-code-copy-btn"
+              onClick={() => navigator.clipboard.writeText(codeText)}
+              title="Copy code to clipboard"
+            >
+              📋 Copy
+            </button>
+          </div>
+          <pre className="chat-pre">
+            <code>{codeText}</code>
+          </pre>
+        </div>
       );
       codeBuffer = [];
       codeLanguage = '';

@@ -11,7 +11,12 @@ import { healthCheck } from './utils/api';
 export default function App() {
   const [page, setPage] = useState('chat');
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('prompt_defense_theme') || 'dark';
+    // Default to light mode on open; only activate dark mode if explicitly selected by the user
+    const userChoice = localStorage.getItem('prompt_defense_user_theme');
+    if (userChoice === 'dark') {
+      return 'dark';
+    }
+    return 'light';
   });
 
   const [systemHealth, setSystemHealth] = useState(null);
@@ -23,11 +28,15 @@ export default function App() {
   // Apply theme to document root
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('prompt_defense_theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => {
+      const nextTheme = prev === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('prompt_defense_user_theme', nextTheme);
+      localStorage.setItem('prompt_defense_theme', nextTheme);
+      return nextTheme;
+    });
   };
 
   // Poll health endpoint periodically
